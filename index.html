@@ -1,239 +1,107 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SkinCheck | Know Your Skin Cancer Risk Early</title>
-<meta name="description" content="Learn the warning signs of skin cancer and check which risk region a skin image falls in.">
+<title>SkinCheck</title>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.0/dist/ort.min.js"></script>
 <style>
-:root{--bg:#f4faf9;--card:#fff;--ink:#0d2b3e;--mut:#56717d;--brand:#0f766e;--navy:#0d2b3e;--bd:#d8e6e4;--low:#22a06b;--mid:#e8a317;--high:#d64545}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
-a{color:var(--brand)}
-header{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:.8rem 1.2rem}
-header b{font-size:1.15rem;letter-spacing:.3px}
-nav a{color:#cfeeea;text-decoration:none;margin-left:1.1rem;font-size:.95rem}
-nav a:hover{color:#fff}
-.hero{background:linear-gradient(135deg,#0d2b3e,#0f766e);color:#fff;text-align:center;padding:4.5rem 1.2rem}
-.hero h1{font-size:clamp(1.9rem,5vw,3rem);margin:0 0 .6rem}
-.hero p{max-width:680px;margin:0 auto 1.4rem;font-size:1.1rem;color:#d7f3ef}
-.btn{display:inline-block;background:#fff;color:var(--navy);border:0;padding:.75rem 1.5rem;border-radius:999px;font-weight:600;font-size:1rem;cursor:pointer;text-decoration:none}
-.btn.dark{background:var(--brand);color:#fff}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-section{max-width:1000px;margin:0 auto;padding:3rem 1.2rem}
-h2{font-size:1.7rem;margin:0 0 .4rem}
-.lead{color:var(--mut);margin:0 0 1.6rem}
-.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:1.2rem}
-.card h3{margin:.2rem 0 .3rem;font-size:1.05rem}
-.card p{margin:0;color:var(--mut);font-size:.95rem}
-.letter{display:inline-grid;place-items:center;width:2.4rem;height:2.4rem;border-radius:50%;background:var(--brand);color:#fff;font-weight:700}
-.note{background:#fff7e0;border:1px solid #f0d98a;border-radius:12px;padding:.9rem 1.1rem;margin-top:1.4rem;font-size:.95rem}
-#drop{border:2px dashed var(--brand);border-radius:16px;background:#fff;padding:2rem;text-align:center;cursor:pointer}
-#drop.over{background:#e6f6f3}
-#preview{max-width:100%;max-height:320px;border-radius:12px;margin-top:1rem;display:none}
-.banner{border-radius:12px;padding:.8rem 1rem;margin-bottom:1rem;font-size:.95rem}
-.banner.demo{background:#fdecec;border:1px solid #f1b4b4}
-.banner.ok{background:#e4f6ee;border:1px solid #a9dcc3}
-#result{display:none;margin-top:1.6rem}
-.zone{font-size:1.6rem;font-weight:700;margin:.2rem 0}
-.gauge{position:relative;height:18px;border-radius:999px;margin:1rem 0 .3rem;background:linear-gradient(90deg,var(--low) 0 25%,var(--mid) 25% 60%,var(--high) 60% 100%)}
-.marker{position:absolute;top:-6px;width:6px;height:30px;background:var(--navy);border-radius:3px;transform:translateX(-3px);transition:left .5s}
-.scale{display:flex;justify-content:space-between;font-size:.8rem;color:var(--mut)}
-.bar{margin:.5rem 0}
-.bar span{font-size:.9rem}
-.bar i{display:block;height:8px;border-radius:4px;background:var(--brand);margin-top:2px}
-footer{background:var(--navy);color:#b9d3d0;text-align:center;padding:1.6rem 1.2rem;font-size:.9rem}
+  :root { --bg:#ffffff; --fg:#1a1a1a; --card:#f3f4f6; --bar:#3b82f6; --warn:#fff4d6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111418; --fg:#eceff3; --card:#1c2128; --bar:#60a5fa; --warn:#3a3217; }
+  }
+  body { font-family: system-ui, sans-serif; background:var(--bg); color:var(--fg);
+         max-width:560px; margin:0 auto; padding:16px; }
+  h1 { margin:0 0 4px; }
+  .warn { background:var(--warn); padding:10px 12px; border-radius:8px; font-size:14px; margin:12px 0; }
+  .card { background:var(--card); padding:14px; border-radius:10px; margin-top:14px; }
+  img { max-width:100%; border-radius:8px; display:block; margin:0 auto 10px; }
+  .row { margin:8px 0; font-size:15px; }
+  .track { background:rgba(128,128,128,.25); border-radius:6px; height:12px; overflow:hidden; }
+  .fill { background:var(--bar); height:100%; width:0; }
+  #status { font-size:14px; opacity:.8; }
 </style>
 </head>
 <body>
+  <h1>SkinCheck</h1>
+  <div class="warn">Educational project only. This is NOT a medical diagnosis.
+  It only knows 7 types of pigmented lesions, so it can give wrong answers for rashes
+  or anything else. See a doctor or dermatologist for any skin concern.</div>
 
-<header>
-  <b>SkinCheck</b>
-  <nav><a href="#why">Why it matters</a><a href="#signs">Symptoms</a><a href="#check">Check an image</a><a href="#about">How it works</a></nav>
-</header>
+  <input type="file" id="file" accept="image/*">
+  <p id="status">Loading model...</p>
 
-<div class="hero">
-  <h1>Catch skin cancer early. Know the signs.</h1>
-  <p>Most skin cancers are highly treatable when found early. Learn what to look for, then check where a skin image falls on a low, moderate or high risk scale.</p>
-  <a class="btn" href="#check">Check an image</a>
-</div>
-
-<section id="why">
-  <h2>Why awareness matters</h2>
-  <p class="lead">Knowing a disease before it shows up is the best protection you have.</p>
-  <div class="grid">
-    <div class="card"><h3>Early detection saves lives</h3><p>Skin cancers found while small and local are usually treated successfully. Delays let some types, such as melanoma, spread.</p></div>
-    <div class="card"><h3>Skin is easy to monitor</h3><p>Unlike most cancers, changes appear on the surface, so a monthly self-check can spot a problem early.</p></div>
-    <div class="card"><h3>Prevention works</h3><p>Use sunscreen (SPF 30+), seek shade at midday, wear hats and avoid tanning beds.</p></div>
-    <div class="card"><h3>Access is uneven</h3><p>Many people live far from a dermatologist. Simple screening tools can help them decide when to seek care.</p></div>
+  <div class="card" id="out" style="display:none">
+    <img id="preview" alt="Uploaded image">
+    <div id="results"></div>
   </div>
-</section>
 
-<section id="signs">
-  <h2>Symptoms to watch: the ABCDE rule</h2>
-  <p class="lead">A mole or spot with any of these features needs a doctor's opinion.</p>
-  <div class="grid">
-    <div class="card"><span class="letter">A</span><h3>Asymmetry</h3><p>One half does not match the other half.</p></div>
-    <div class="card"><span class="letter">B</span><h3>Border</h3><p>Edges are ragged, notched or blurred.</p></div>
-    <div class="card"><span class="letter">C</span><h3>Colour</h3><p>Several shades of brown, black, red, white or blue.</p></div>
-    <div class="card"><span class="letter">D</span><h3>Diameter</h3><p>Larger than about 6 mm (a pencil eraser), though small ones can be cancer too.</p></div>
-    <div class="card"><span class="letter">E</span><h3>Evolving</h3><p>Any change in size, shape, colour, or new itching or bleeding.</p></div>
-  </div>
-  <div class="note"><b>Also see a doctor if</b> you notice a sore that does not heal in a few weeks, a new growth that keeps getting bigger, a scaly red patch, or a pearly bump that bleeds easily.</div>
-</section>
-
-<section id="check">
-  <h2>Check an image</h2>
-  <p class="lead">Upload a close, well-lit photo with the spot in the centre. Your image stays in your browser and is never uploaded to a server.</p>
-  <div id="status" class="banner demo">Loading the analysis engine…</div>
-  <label id="drop">
-    <input id="file" type="file" accept="image/*" hidden>
-    <b>Click to choose an image</b> or drag and drop it here
-    <br><img id="preview" alt="Selected skin image">
-  </label>
-  <p><button id="go" class="btn dark" disabled>Analyse image</button></p>
-
-  <div id="result" class="card">
-    <div style="color:var(--mut);font-size:.9rem">You fall in the</div>
-    <div class="zone" id="zoneName"></div>
-    <div class="gauge"><div class="marker" id="marker"></div></div>
-    <div class="scale"><span>Low</span><span>Moderate</span><span>High</span></div>
-    <p id="msg"></p>
-    <div id="bars"></div>
-    <div class="note"><b>This is not a diagnosis.</b> Only a doctor (usually with a dermoscope and sometimes a biopsy) can confirm skin cancer. If you are worried, see a dermatologist whatever this result says.</div>
-  </div>
-</section>
-
-<section id="about">
-  <h2>How it works</h2>
-  <p class="lead">The risk region comes from a model learned from images whose diagnoses were already confirmed.</p>
-  <div class="grid">
-    <div class="card"><h3>1. Learn from confirmed cases</h3><p>A neural network is trained on public datasets such as HAM10000 or ISIC, where each image has a confirmed diagnosis.</p></div>
-    <div class="card"><h3>2. Score your image</h3><p>The model estimates the chance that the spot belongs to a cancerous or pre-cancerous class (melanoma, basal cell carcinoma, actinic keratosis).</p></div>
-    <div class="card"><h3>3. Show your risk region</h3><p>The score is placed in a Low, Moderate or High risk region, with next-step advice.</p></div>
-  </div>
-</section>
-
-<footer>
-  SkinCheck is an educational prototype, not a medical device. Always consult a qualified doctor for any skin concern.
-</footer>
-
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
 <script>
-/* ===== SETTINGS (edit these when your trained model is ready) ===== */
-const MODEL_URL = 'model/model.json';   // TensorFlow.js model exported to the "model" folder
-const INPUT = 224;                      // image size your model expects
-// Output order of the model (HAM10000 classes, alphabetical). risk:1 = cancerous or pre-cancerous
-const CLASSES = [
-  {name:'Actinic keratosis (pre-cancer)', risk:1},
-  {name:'Basal cell carcinoma', risk:1},
-  {name:'Benign keratosis', risk:0},
-  {name:'Dermatofibroma', risk:0},
-  {name:'Melanoma', risk:1},
-  {name:'Benign mole (nevus)', risk:0},
-  {name:'Vascular lesion', risk:0}
-];
-const ZONES = [
-  {max:.25, name:'LOW risk region', color:'var(--low)', msg:'This image looks lower risk. Keep checking your skin monthly and see a doctor if it changes (ABCDE).'},
-  {max:.60, name:'MODERATE risk region', color:'var(--mid)', msg:'Some features need attention. Book a dermatologist visit to have it examined.'},
-  {max:1.01, name:'HIGH risk region', color:'var(--high)', msg:'Several concerning features. Please see a dermatologist soon for a proper examination.'}
-];
-/* ================================================================== */
-
-const $ = id => document.getElementById(id);
-const clamp = (v, a=0, b=1) => Math.min(b, Math.max(a, v));
-let model = null;
-
-(async () => {
-  try {
-    model = await tf.loadLayersModel(MODEL_URL);
-    $('status').className = 'banner ok';
-    $('status').textContent = 'Trained model loaded. Results are estimated from confirmed-case training data.';
-  } catch (e) {
-    $('status').className = 'banner demo';
-    $('status').innerHTML = '<b>DEMO MODE:</b> no trained model found in the <code>model</code> folder. The result below uses simple ABCD image features, not a trained medical model, so do not treat it as real.';
-  }
-})();
-
-function loadFile(f){
-  if(!f || !f.type.startsWith('image/')) return;
-  const url = URL.createObjectURL(f);
-  const p = $('preview');
-  p.onload = () => { $('go').disabled = false; };
-  p.src = url; p.style.display = 'block';
-  $('result').style.display = 'none';
-}
-$('file').onchange = e => loadFile(e.target.files[0]);
-const drop = $('drop');
-['dragover','dragenter'].forEach(ev => drop.addEventListener(ev, e => {e.preventDefault(); drop.classList.add('over');}));
-['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => {e.preventDefault(); drop.classList.remove('over');}));
-drop.addEventListener('drop', e => loadFile(e.dataTransfer.files[0]));
-
-$('go').onclick = async () => {
-  $('go').disabled = true; $('go').textContent = 'Analysing…';
-  try {
-    const res = model ? await runModel($('preview')) : runDemo($('preview'));
-    show(res);
-  } catch (e) {
-    show({error:'Something went wrong while reading the image. Try another photo.'});
-  }
-  $('go').disabled = false; $('go').textContent = 'Analyse image';
+const NAMES = {
+  akiec: "Actinic keratosis / Bowen's disease (pre-cancerous)",
+  bcc: "Basal cell carcinoma",
+  bkl: "Benign keratosis",
+  df: "Dermatofibroma",
+  mel: "Melanoma",
+  nv: "Melanocytic nevus (common mole)",
+  vasc: "Vascular lesion"
 };
+const MEAN = [0.485, 0.456, 0.406], STD = [0.229, 0.224, 0.225];
+let session, classes;
 
-async function runModel(img){
-  const t = tf.tidy(() => tf.browser.fromPixels(img).resizeBilinear([INPUT, INPUT]).toFloat().div(255).expandDims(0));
-  const out = model.predict(t);
-  const p = Array.from(await out.data());
-  out.dispose(); t.dispose();
-  const score = p.reduce((s, v, i) => s + (CLASSES[i].risk ? v : 0), 0);
-  return {score, bars: CLASSES.map((c, i) => ({label:c.name, v:p[i]}))};
-}
-
-/* Demo only: rough ABC features from a dark-spot mask (not a trained model) */
-function runDemo(img){
-  const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
-  const x = c.getContext('2d', {willReadFrequently:true}); x.drawImage(img, 0, 0, S, S);
-  const d = x.getImageData(0, 0, S, S).data, L = new Float32Array(S*S);
-  for(let i=0;i<S*S;i++) L[i] = .299*d[i*4] + .587*d[i*4+1] + .114*d[i*4+2];
-  let b = 0, n = 0; const m = Math.round(S*.1);
-  for(let y=0;y<S;y++) for(let u=0;u<S;u++) if(y<m||y>=S-m||u<m||u>=S-m){ b += L[y*S+u]; n++; }
-  const th = (b/n)*.8, mask = new Uint8Array(S*S);
-  let area = 0, sx = 0, sy = 0;
-  for(let y=0;y<S;y++) for(let u=0;u<S;u++) if(L[y*S+u] < th){ mask[y*S+u] = 1; area++; sx += u; sy += y; }
-  if(area < S*S*.02 || area > S*S*.7) return {error:'Could not find a clear spot. Use a close, well-lit photo with the spot in the centre on plain skin.'};
-  const cx = sx/area, cy = sy/area, g = (a, k) => a>=0 && a<S && k>=0 && k<S && mask[k*S+a];
-  let mh = 0, mv = 0, per = 0; const bins = {};
-  for(let y=0;y<S;y++) for(let u=0;u<S;u++){
-    if(!mask[y*S+u]) continue;
-    if(g(Math.round(2*cx-u), y)) mh++;
-    if(g(u, Math.round(2*cy-y))) mv++;
-    if(!(g(u-1,y) && g(u+1,y) && g(u,y-1) && g(u,y+1))) per++;
-    const i = (y*S+u)*4, k = (d[i]>>6)<<4 | (d[i+1]>>6)<<2 | (d[i+2]>>6);
-    bins[k] = (bins[k]||0) + 1;
+async function init() {
+  const status = document.getElementById("status");
+  try {
+    ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.0/dist/";
+    classes = await (await fetch("classes.json")).json();
+    session = await ort.InferenceSession.create("model.onnx");
+    status.textContent = "Model ready. Choose a photo.";
+  } catch (e) {
+    status.textContent = "Could not load the model: " + e.message;
   }
-  const asym = clamp((1 - (mh+mv)/(2*area)) / .35);
-  const border = clamp((per/(2*Math.sqrt(Math.PI*area)) - 1.15) / .7);
-  const colour = clamp((Object.values(bins).filter(v => v >= area*.04).length - 1) / 4);
-  return {score: .3*asym + .3*border + .4*colour,
-    bars: [{label:'Asymmetry', v:asym}, {label:'Border irregularity', v:border}, {label:'Colour variation', v:colour}]};
 }
 
-function show(r){
-  const box = $('result'); box.style.display = 'block';
-  if(r.error){
-    $('zoneName').textContent = 'Could not analyse'; $('zoneName').style.color = 'var(--mut)';
-    $('marker').style.display = 'none'; $('msg').textContent = r.error; $('bars').innerHTML = '';
-    return;
+function toTensor(img) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 224;
+  const ctx = c.getContext("2d");
+  ctx.drawImage(img, 0, 0, 224, 224);
+  const d = ctx.getImageData(0, 0, 224, 224).data;
+  const out = new Float32Array(3 * 224 * 224);
+  for (let i = 0; i < 224 * 224; i++) {
+    for (let ch = 0; ch < 3; ch++) {
+      out[ch * 224 * 224 + i] = (d[i * 4 + ch] / 255 - MEAN[ch]) / STD[ch];
+    }
   }
-  const z = ZONES.find(z => r.score < z.max);
-  $('marker').style.display = 'block'; $('marker').style.left = (clamp(r.score)*100) + '%';
-  $('zoneName').textContent = z.name; $('zoneName').style.color = z.color;
-  $('msg').textContent = z.msg + ' (score ' + Math.round(r.score*100) + '/100)';
-  $('bars').innerHTML = r.bars.map(b => '<div class="bar"><span>' + b.label + ': ' + Math.round(b.v*100) + '%</span><i style="width:' + Math.round(b.v*100) + '%"></i></div>').join('');
-  box.scrollIntoView({behavior:'smooth', block:'center'});
+  return new ort.Tensor("float32", out, [1, 3, 224, 224]);
 }
+
+function softmax(a) {
+  const m = Math.max(...a);
+  const e = a.map(v => Math.exp(v - m));
+  const s = e.reduce((x, y) => x + y, 0);
+  return e.map(v => v / s);
+}
+
+document.getElementById("file").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (!f || !session) return;
+  const img = new Image();
+  img.onload = async () => {
+    document.getElementById("preview").src = img.src;
+    const res = await session.run({ input: toTensor(img) });
+    const probs = softmax(Array.from(res.output.data));
+    const rows = classes.map((c, i) => ({ c, p: probs[i] })).sort((a, b) => b.p - a.p);
+    document.getElementById("results").innerHTML = rows.map(r =>
+      `<div class="row">${NAMES[r.c] || r.c}: <b>${(r.p * 100).toFixed(1)}%</b>
+       <div class="track"><div class="fill" style="width:${r.p * 100}%"></div></div></div>`
+    ).join("");
+    document.getElementById("out").style.display = "block";
+  };
+  img.src = URL.createObjectURL(f);
+});
+
+init();
 </script>
 </body>
 </html>
